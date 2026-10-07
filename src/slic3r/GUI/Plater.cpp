@@ -22532,6 +22532,30 @@ bool Plater::is_export_gcode_scheduled() const
     return p->background_process.is_export_scheduled();
 }
 
+// KX: headless export of the current plate's G-code to an explicit path, no
+// save dialog. Schedules the same background export the Save dialog does, so
+// post-processing scripts run. Returns false if it could not be scheduled
+// (empty plate, last slice errored, or invalid config). Async: returns once
+// the export is scheduled; poll is_export_gcode_scheduled() for completion.
+bool Plater::export_gcode_to_path(const boost::filesystem::path& output_path)
+{
+    if (p->model.objects.empty() || output_path.empty())
+        return false;
+    if (p->process_completed_with_error == p->partplate_list.get_curr_plate_index())
+        return false;
+
+    unsigned int state = this->p->update_restart_background_process(false, false);
+    if (state & priv::UPDATE_BACKGROUND_PROCESS_INVALID)
+        return false;
+
+    p->notification_manager->new_export_began(false);
+    p->exporting_status     = ExportingStatus::EXPORTING_TO_LOCAL;
+    p->last_output_path     = output_path.string();
+    p->last_output_dir_path = output_path.parent_path().string();
+    p->export_gcode(output_path, /*output_path_on_removable_media=*/false);
+    return true;
+}
+
 const Selection &Plater::get_selection() const
 {
     return p->get_selection();

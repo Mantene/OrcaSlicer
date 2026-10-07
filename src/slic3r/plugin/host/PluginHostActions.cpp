@@ -200,6 +200,32 @@ void register_actions(py::module_& host)
         "switch would.");
 
     actions.def(
+        "export_gcode",
+        [](const std::string& output_path) -> bool {
+            boost::filesystem::path out(output_path);
+            return run_on_ui_blocking([&out]() -> bool {
+                return current_plater()->export_gcode_to_path(out);
+            });
+        },
+        py::arg("path"),
+        "Export the current plate's G-code to an absolute path, running the "
+        "FULL export including post-processing scripts (unlike the raw slice "
+        "temp file, so a kx_time.py-style post-processor DOES run here). "
+        "Async: returns True once the export is scheduled (False if it could "
+        "not be — empty plate, last slice errored, invalid config); poll "
+        "is_exporting() and wait for the file to appear before using it.");
+
+    actions.def(
+        "is_exporting",
+        []() -> bool {
+            return run_on_ui_blocking(
+                []() -> bool { return current_plater()->is_export_gcode_scheduled(); });
+        },
+        "True while a G-code export scheduled via export_gcode() is still in "
+        "progress. Goes False when the export has finished (or none is "
+        "running).");
+
+    actions.def(
         "export_3mf",
         [](const std::string& output_path) -> int {
             boost::filesystem::path out(output_path);

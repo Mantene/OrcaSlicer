@@ -580,6 +580,9 @@ public:
 
     void send_to_printer(bool isall = false);
     void export_gcode(bool prefer_removable);
+    // KX: headless G-code export of the current plate to an explicit path (no
+    // save dialog), running the full export incl. post-processing scripts.
+    bool export_gcode_to_path(const boost::filesystem::path& output_path);
     void export_gcode_3mf(bool export_all = false);
     void send_gcode_finish(wxString name);
     void export_core_3mf();
